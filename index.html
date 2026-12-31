@@ -2,49 +2,47 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Remaining time of the year</title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;800;900&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Noto Sans', sans-serif;
+            background-color: #1a2a44;
+            background-image: url('https://i.ibb.co/95tsRmt/bg56324.jpg');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
             background-attachment: fixed;
-            color: #ffffff;
+            color: #fff;
             margin: 0;
+            min-height: 100vh;
+            text-shadow: 0 2px 12px rgba(0,0,0,.6);
         }
-        
+        body::before {
+            content: "";
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,.25);
+            z-index: -1;
+        }
         h1, #remaining-time {
             text-align: center;
-            color: #ffffff;
-            margin-top: 20px;
+            margin: 0;
+            padding-top: 20px;
         }
-        h1 { font-size: 80px; font-weight: 800; }
-        
-        #remaining-time { font-size: 100px; font-weight: 900; }
-        
+        h1 { font-size: clamp(36px, 8vw, 80px); font-weight: 800; }
+        #remaining-time { font-weight: 900; font-size: clamp(36px, 9vw, 80px); font-variant-numeric: tabular-nums; }
         #percentage-container {
             text-align: center;
-            font-size: 50px;
+            font-size: clamp(20px, 4vw, 50px);
             margin-top: 20px;
+            font-variant-numeric: tabular-nums;
         }
-        .percentage-item {
-            display: inline-block;
-            margin-left: 30px;
-            margin-right: 30px;
-            margin-bottom: 200px;
-        }
-        
+        .percentage-item { display: inline-block; margin: 0 30px 40px; }
         button {
-            position: fixed;
-            bottom: 10px;
-            right: 10px;
-            width: 50px;
-            height: 50px;
-            opacity: 0;
-            cursor: pointer;
+            position: fixed; bottom: 10px; right: 10px;
+            width: 50px; height: 50px;
+            opacity: 0; cursor: pointer;
         }
     </style>
 </head>
@@ -55,82 +53,61 @@
         <span id="percentage-passed-display" class="percentage-item"></span>
         <span id="percentage-remaining-display" class="percentage-item"></span>
     </div>
-    <button id="toggle-button" onclick="toggleMode()"></button>
-    
+    <button id="toggle-button" aria-label="Toggle format" onclick="toggleMode()"></button>
+
     <script>
         let detailedMode = true;
-
-        function isLeapYear(year) {
-            return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
-        }
-
-        function padZero(number, length = 2) {
-            return String(number).padStart(length, '0');
-        }
-
-        function updateBackground() {
-            const now = new Date();
-            const newYearImage = 'https://cdn.pixabay.com/animation/2024/11/04/15/55/15-55-26-388_512.gif';
-            const defaultImage = 'https://ibb.co/WJtgSNt';
-            const isNewYear = now.getMonth() === 0 && now.getDate() === 1;
-            document.body.style.backgroundImage = `url('${isNewYear ? newYearImage : defaultImage}')`;
-        }
+        const pad = (n, l = 2) => String(n).padStart(l, '0');
+        const $ = id => document.getElementById(id);
 
         function updateTimes() {
             const now = new Date();
-            const endOfYear = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
-            const remainingTime = endOfYear - now;
+            const y = now.getFullYear();
+            const isNewYearDay = now.getMonth() === 0 && now.getDate() === 1;
 
-            const days = Math.floor(remainingTime / (24 * 60 * 60 * 1000));
-            const hours = Math.floor((remainingTime % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
-            const minutes = Math.floor((remainingTime % (60 * 60 * 1000)) / (60 * 1000));
-            const seconds = Math.floor((remainingTime % (60 * 1000)) / 1000);
+            const yearStart = new Date(y, 0, 1);
+            const nextStart = new Date(y + 1, 0, 1);
+            const total = nextStart - yearStart;
+            const passed = Math.min(100, (now - yearStart) / total * 100);
 
-            const totalSecondsInYear = (isLeapYear(now.getFullYear()) ? 366 : 365) * 24 * 60 * 60;
-            const elapsedSeconds = (now - new Date(now.getFullYear(), 0, 1)) / 1000;
-            const percentagePassed = (elapsedSeconds / totalSecondsInYear) * 100;
-            const percentageRemaining = 100 - percentagePassed;
-
-            document.getElementById('year-header').textContent = now.getFullYear() + 1 + " in";
-
-            let remainingSeconds = remainingTime / 1000;
-            const fontSizeBase = 80;
-
-            if (remainingSeconds <= 30) {
-                const additionalSize = Math.floor(90 - remainingSeconds * 3);
-                const newFontSize = fontSizeBase + additionalSize;
-                document.getElementById('remaining-time').style.fontSize = `${newFontSize}px`;
+            if (isNewYearDay) {
+                $('year-header').textContent = "Happy New Year";
+                $('remaining-time').textContent = y;
+                $('remaining-time').style.fontSize = '';
             } else {
-                document.getElementById('remaining-time').style.fontSize = `${fontSizeBase}px`;
+                const rem = nextStart - now;
+                const d = Math.floor(rem / 864e5);
+                const h = Math.floor(rem % 864e5 / 36e5);
+                const m = Math.floor(rem % 36e5 / 6e4);
+                const s = Math.floor(rem % 6e4 / 1e3);
+                $('year-header').textContent = (y + 1) + " in";
+
+                if (rem / 1000 <= 30) {
+                    $('remaining-time').style.fontSize = `${80 + Math.floor(90 - rem / 1000 * 3)}px`;
+                } else {
+                    $('remaining-time').style.fontSize = '';
+                }
+
+                if (detailedMode) {
+                    $('remaining-time').textContent = `${pad(d, 3)}:${pad(h)}:${pad(m)}:${pad(s)}`;
+                } else {
+                    const parts = [];
+                    if (d > 0) parts.push(d);
+                    if (h > 0 || d > 0) parts.push(pad(h));
+                    if (m > 0 || h > 0 || d > 0) parts.push(pad(m));
+                    parts.push(rem < 10000 ? s : pad(s));
+                    $('remaining-time').textContent = parts.join(':');
+                }
             }
-            
-            if (detailedMode) {
-                document.getElementById('remaining-time').textContent = `${padZero(days, 3)}:${padZero(hours)}:${padZero(minutes)}:${padZero(seconds)}`;
-            } else {
-                const parts = [];
-                if (days > 0) parts.push(days);
-                if (hours > 0 || days > 0) parts.push(padZero(hours));
-                if (minutes > 0 || hours > 0 || days > 0) parts.push(padZero(minutes));
-                const formattedSeconds = (remainingTime / 1000) < 10 ? seconds : padZero(seconds);
-                parts.push(formattedSeconds);
 
-                document.getElementById('remaining-time').textContent = parts.join(':');
-            }
-
-            document.getElementById('percentage-passed-display').textContent = `${percentagePassed.toFixed(6)}%`;
-            document.getElementById('percentage-remaining-display').textContent = `${percentageRemaining.toFixed(6)}%`;
-
-            updateBackground();
+            $('percentage-passed-display').textContent = `${passed.toFixed(6)}%`;
+            $('percentage-remaining-display').textContent = `${(100 - passed).toFixed(6)}%`;
         }
 
-        function toggleMode() {
-            detailedMode = !detailedMode;
-            updateTimes();
-        }
-        
-        updateTimes();
-        setInterval(updateTimes, 50);
-        
+        function toggleMode() { detailedMode = !detailedMode; updateTimes(); }
+
+        function loop() { updateTimes(); requestAnimationFrame(loop); }
+        loop();
     </script>
 </body>
 </html>
